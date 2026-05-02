@@ -1,0 +1,52 @@
+# csmakeci workflow: a typical Python lib — lint, test, package, publish.
+
+[Workflow@python-lib]
+description=Lint, test, package and publish a Python library
+csmakefile=csmakefile
+default-runner=ubuntu-22.04
+
+[Trigger@pr]
+type=pull-request
+branch=main
+
+[Trigger@push]
+type=git-push
+branch=main
+
+[Job@lint]
+csmake-command=lint
+phases=build
+
+[Job@test-py38]
+csmake-command=test
+phases=build
+matrix=python:3.8
+
+[Job@test-py39]
+csmake-command=test
+phases=build
+matrix=python:3.9
+
+[Job@test-py310]
+csmake-command=test
+phases=build
+matrix=python:3.10
+
+[Job@build-wheel]
+csmake-command=wheel
+phases=package
+needs=test-py38, test-py39, test-py310
+artifacts=results/dist/*.whl
+
+[Job@publish-pypi]
+csmake-command=publish-pypi
+phases=publish
+needs=build-wheel
+secrets=PYPI_TOKEN
+
+[command@]
+description=Python lib pipeline
+00=lint
+10=test-py38 & test-py39 & test-py310
+20=build-wheel
+30=publish-pypi

@@ -1,0 +1,73 @@
+# csmakeci workflow: build, test, and package csmake itself.
+# csmakeci files are pure csmake-format — same parser, same modules — but with
+# workflow-specific section types ([Workflow], [Trigger], [Job], [Gate], [Notify]).
+
+[~~phases~~]
+trigger=Source-event triggers
+build=Run the build
+publish=Publish artifacts on success
+**default=trigger -> build -> publish
+
+[Workflow@build-and-package]
+description=Build, test, and package csmake on every push to main
+csmakefile=../csmakefile
+default-runner=ubuntu-22.04
+
+[Trigger@on-push]
+type=git-push
+branch=main, release/*
+paths=CsmakeCore/**, CsmakeModules/**, csmakefile
+
+[Trigger@nightly]
+type=schedule
+cron=0 7 * * *
+
+[Job@lint]
+runner=ubuntu-22.04
+csmake-command=lint
+phases=build
+timeout=10m
+
+[Job@test]
+runner=ubuntu-22.04
+csmake-command=test
+phases=build
+timeout=30m
+artifacts=test-results/**, coverage/**
+
+[Job@package-deb]
+runner=ubuntu-22.04
+csmake-command=signed
+phases=clean -> package
+artifacts=results/debpackage/*.deb
+
+[Job@package-rpm]
+runner=fedora-39
+csmake-command=signed
+phases=clean -> package
+artifacts=results/rpmfile/*.rpm
+
+[Gate@pre-publish]
+type=manual
+approvers=autumn, release-team
+description=Hold before publishing release artifacts
+
+[Job@publish]
+runner=ubuntu-22.04
+csmake-command=publish
+phases=publish
+needs=pre-publish
+
+[Notify@slack-on-fail]
+on=failure
+channel=#csmake-builds
+template=Build {workflow} failed at job {job} (run {run_id})
+
+[command@]
+description=The default csmakeci workflow run
+00=on-push
+05=lint
+10=test
+20=package-deb & package-rpm
+30=pre-publish
+40=publish

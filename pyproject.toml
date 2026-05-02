@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csmakeci-server"
+version = "0.1.0"
+description = "CI/CD server for csmake-based workflows"
+requires-python = ">=3.9"
+dependencies = [
+    "flask>=3.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+csmakeci-server    = "csmakeci_server.cli:main"
+csmakeci-serverctl = "csmakeci_server.ctl:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["csmakeci_server*"]
+
+[tool.setuptools.package-data]
+"csmakeci_server" = ["templates/**", "static/**"]

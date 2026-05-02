@@ -1,0 +1,57 @@
+# csmakeci workflow: build several appliances in parallel, then ship.
+
+[Workflow@multi-appliance]
+description=Build base + role-specific appliances in parallel
+csmakefile=appliances/csmakefile
+default-runner=builder-large
+
+[Trigger@on-tag]
+type=git-tag
+pattern=v*
+
+[Job@base-mgmt]
+csmake-command=base-mgmt
+phases=clean_results -> build
+artifacts=results/mgmt-base.qcow2
+
+[Job@base-foundation]
+csmake-command=base-foundation
+phases=clean_results -> build
+artifacts=results/foundation-base.qcow2
+
+[Job@base-enterprise]
+csmake-command=base-enterprise
+phases=clean_results -> build
+artifacts=results/enterprise-base.qcow2
+
+[Job@mgmt]
+csmake-command=mgmt
+needs=base-mgmt
+phases=build
+
+[Job@foundation]
+csmake-command=foundation
+needs=base-foundation
+phases=build
+
+[Job@enterprise]
+csmake-command=enterprise
+needs=base-enterprise
+phases=build
+
+[Gate@release-approval]
+type=manual
+approvers=release-team
+
+[Job@publish-all]
+needs=release-approval
+csmake-command=publish-all
+phases=publish
+
+[command@]
+description=Multi-appliance pipeline
+00=on-tag
+10=base-mgmt & base-foundation & base-enterprise
+20=mgmt & foundation & enterprise
+30=release-approval
+40=publish-all
